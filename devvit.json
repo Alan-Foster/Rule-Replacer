@@ -1,0 +1,53 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "rule-replacer",
+  "marketingAssets": {
+    "icon": "assets/icon.png"
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Rule Replacer: Replace Rules",
+        "description": "Replace all rules and removal reasons from the rules-template wiki page.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/replace-rules"
+      },
+      {
+        "label": "Rule Replacer: Remove All Rules",
+        "description": "Remove every subreddit rule and removal reason without changing other settings.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/remove-all-rules"
+      }
+    ]
+  },
+  "forms": {
+    "replaceCommunity": "/internal/form/replace/community",
+    "replaceConfigure": "/internal/form/replace/configure",
+    "replaceReview": "/internal/form/replace/review",
+    "removeAll": "/internal/form/remove-all"
+  },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install",
+    "onAppUpgrade": "/internal/triggers/on-app-upgrade"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch"
+  },
+  "permissions": {
+    "reddit": {
+      "enable": true,
+      "scope": "moderator"
+    },
+    "redis": true
+  },
+  "dev": {
+    "subreddit": "rule_replacer_dev"
+  }
+}
