@@ -127,26 +127,91 @@ describe('rules-template parsing and resolution', () => {
     ).not.toThrow();
   });
 
-  it('normalizes punctuation and substitutes placeholders', () => {
-    const selections = defaultSelections(DEFAULT_RULES_TEMPLATE, 'content');
-    const relevant = selections['content-04-relevant-content']!;
-    relevant.inputs = {
+  it.each([
+    ['content', 'content-04-relevant-content'],
+    ['safe-space', 'safe-space-06-relevant-content'],
+    ['nsfw', 'nsfw-05-relevant-content'],
+  ] as const)(
+    'formats custom sentences as description bullets for %s communities',
+    (communityType, ruleId) => {
+      const selections = defaultSelections(
+        DEFAULT_RULES_TEMPLATE,
+        communityType
+      );
+      selections[ruleId]!.inputs = {
+        relevanceSentence: 'Keep content relevant to pottery techniques',
+        bannedContentSentence: 'Do not post referral links or unrelated memes',
+      };
+      const result = resolveConfiguration(
+        DEFAULT_RULES_TEMPLATE,
+        communityType,
+        selections,
+        'ExampleSub'
+      );
+      const resolvedRule = result.rules.find(
+        (rule) => rule.sourceId === ruleId
+      );
+      const removalReason = result.removalReasons.find(
+        (reason) => reason.sourceId === ruleId
+      );
+      const descriptionLines = resolvedRule?.description.split('\n') ?? [];
+
+      expect(resolvedRule?.description).toContain(
+        '- Keep content relevant to pottery techniques.'
+      );
+      expect(resolvedRule?.description).toContain(
+        '- Do not post referral links or unrelated memes.'
+      );
+      expect(descriptionLines).toEqual(
+        expect.arrayContaining([
+          '- Keep content relevant to pottery techniques.',
+          '- Do not post referral links or unrelated memes.',
+        ])
+      );
+      expect(descriptionLines.every((line) => line.startsWith('- '))).toBe(
+        true
+      );
+      expect(resolvedRule?.description).not.toMatch(/\{\{/);
+      expect(removalReason?.message).not.toContain(
+        '- Keep content relevant to pottery techniques.'
+      );
+      expect(removalReason?.message).not.toContain(
+        '- Do not post referral links or unrelated memes.'
+      );
+    }
+  );
+
+  it('does not duplicate an existing description bullet', () => {
+    const template = cloneTemplate();
+    const relevantRule = template.communityTypes.content.rules.find(
+      (rule) => rule.id === 'content-04-relevant-content'
+    )!;
+    relevantRule.description = relevantRule.description.replace(
+      '{{RELEVANCE_SENTENCE}}',
+      '- {{RELEVANCE_SENTENCE}}'
+    );
+    const selections = defaultSelections(template, 'content');
+    selections[relevantRule.id]!.inputs = {
       relevanceSentence: 'Keep content relevant to pottery techniques',
       bannedContentSentence: 'Do not post referral links or unrelated memes',
     };
+
     const result = resolveConfiguration(
-      DEFAULT_RULES_TEMPLATE,
+      template,
       'content',
       selections,
       'ExampleSub'
     );
-    const resolved = result.rules.find(
-      (rule) => rule.sourceId === 'content-04-relevant-content'
+    const description = result.rules.find(
+      (rule) => rule.sourceId === relevantRule.id
+    )?.description;
+
+    expect(description).toContain(
+      '- Keep content relevant to pottery techniques.'
     );
-    expect(resolved?.description).toContain(
-      'Keep content relevant to pottery techniques.'
+    expect(description).not.toContain(
+      '- - Keep content relevant to pottery techniques.'
     );
-    expect(resolved?.description).not.toMatch(/\{\{/);
   });
 
   it('rejects unresolved token syntax in input', () => {

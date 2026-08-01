@@ -67,12 +67,26 @@ const replaceTokens = (
   text: string,
   rule: TemplateRule,
   values: Record<string, string>,
-  subredditName: string
+  subredditName: string,
+  bulletStandaloneTokens = false
 ): string => {
   let resolved = text.replaceAll('{community_name}', `r/${subredditName}`);
   for (const input of rule.inputs) {
     const value = values[input.name];
-    if (value) resolved = resolved.replaceAll(input.token, value);
+    if (!value) continue;
+    if (bulletStandaloneTokens) {
+      const escapedToken = input.token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const standaloneToken = new RegExp(
+        `(^|\\n)([\\t ]*)${escapedToken}[\\t ]*(?=\\n|$)`,
+        'g'
+      );
+      resolved = resolved.replace(
+        standaloneToken,
+        (_match, lineStart: string, indentation: string) =>
+          `${lineStart}${indentation}- ${value}`
+      );
+    }
+    resolved = resolved.replaceAll(input.token, value);
   }
   return resolved;
 };
@@ -175,7 +189,8 @@ export const resolveConfiguration = (
       content.description,
       rule,
       inputs,
-      subredditName
+      subredditName,
+      true
     );
     const removalTitle = replaceTokens(
       content.removalReason.title,
